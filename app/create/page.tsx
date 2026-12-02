@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Wallet, CheckCircle, ChevronDown, Zap } from "lucide-react"
 import { WalletButton } from "@/components/WalletButton"
 import { FactoryABI } from "@/utils/abi/Factory"
-import { parseBetaParameters, retentionAfterHour } from "@/utils/betaParameters"
+import { parseBetaParameters, parseFraction, retentionAfterHour } from "@/utils/betaParameters"
 import { ERC20ABI } from "@/utils/abi/StableCoin"
 import {
   ChainlinkToOracleAdapterABI,
@@ -495,29 +495,15 @@ export default function CreatePage() {
       return
     }
 
-    const fissionFeePercent = Number(config.fissionFee)
-    const fusionFeePercent = Number(config.fusionFee)
-
-    if (
-      !Number.isFinite(fissionFeePercent) ||
-      fissionFeePercent < 0 ||
-      fissionFeePercent >= 100
-    ) {
-      toast.error("Fission fee must be at least 0% and below 100%")
+    let fissionFeeWad: bigint
+    let fusionFeeWad: bigint
+    try {
+      fissionFeeWad = parseFraction(config.fissionFee, 16, "Fission fee")
+      fusionFeeWad = parseFraction(config.fusionFee, 16, "Fusion fee")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Invalid protocol fees")
       return
     }
-
-    if (
-      !Number.isFinite(fusionFeePercent) ||
-      fusionFeePercent < 0 ||
-      fusionFeePercent >= 100
-    ) {
-      toast.error("Fusion fee must be at least 0% and below 100%")
-      return
-    }
-
-    const fissionFeeWad = parseUnits(config.fissionFee, 16)
-    const fusionFeeWad = parseUnits(config.fusionFee, 16)
 
     if (typeof factoryDevFee !== "bigint" || factoryDevFee < 0n || factoryDevFee >= 10n ** 18n) {
       toast.error("Factory dev fee unavailable. Please try again.")

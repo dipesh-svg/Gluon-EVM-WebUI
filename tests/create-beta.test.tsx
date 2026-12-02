@@ -156,6 +156,30 @@ describe("reactor creation with immutable beta settings", () => {
   })
 
   it.each([
+    ["Fission Fee (%)", "1e-2", "Fission fee must be a nonnegative decimal number"],
+    ["Fusion Fee (%)", "-1", "Fusion fee must be a nonnegative decimal number"],
+    ["Fission Fee (%)", "0.12345678901234567", "Fission fee supports at most 16 decimal places"],
+    ["Fusion Fee (%)", "150", "Fusion fee exceeds its allowed maximum"],
+  ])("rejects %s %s before approval", async (label, value, message) => {
+    render(<CreatePage />)
+    const user = await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    await user.click(screen.getByRole("button", { name: "Deploy Reactor" }))
+    expect(mocks.toastError).toHaveBeenCalledWith(message)
+    expect(mocks.writeContractAsync).not.toHaveBeenCalled()
+  })
+
+  it("sends the chosen protocol fees without rounding", async () => {
+    render(<CreatePage />)
+    const user = await fillRequiredFields()
+    fireEvent.change(screen.getByLabelText("Fission Fee (%)"), { target: { value: "0.1234567890123456" } })
+    fireEvent.change(screen.getByLabelText("Fusion Fee (%)"), { target: { value: "2.5" } })
+    await user.click(screen.getByRole("button", { name: "Deploy Reactor" }))
+    await waitFor(() => expect(mocks.writeContractAsync).toHaveBeenCalledTimes(2))
+    expect(mocks.writeContractAsync.mock.calls[1][0].args.slice(9, 11)).toEqual([1234567890123456n, 25000000000000000n])
+  })
+
+  it.each([
     ["190.1234567890123456", "195.1234567890123456", 1901234567890123456n, 1951234567890123456n],
     ["100.0000000000000001", "150.0000000000000001", 1000000000000000001n, 1500000000000000001n],
   ])("sends chosen ratios %s and %s without rounding", async (critical, initial, criticalWad, initialWad) => {

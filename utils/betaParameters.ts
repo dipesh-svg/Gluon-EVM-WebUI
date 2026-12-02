@@ -2,7 +2,7 @@ import { parseUnits } from "viem"
 
 const WAD = 10n ** 18n
 
-function parseFraction(value: string, decimals: number, label: string) {
+export function parseFraction(value: string, decimals: number, label: string) {
   const text = value.trim()
   if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) {
     throw new Error(`${label} must be a nonnegative decimal number`)
